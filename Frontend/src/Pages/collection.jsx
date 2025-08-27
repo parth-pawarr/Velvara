@@ -1,9 +1,158 @@
-import React from 'react'
+import React, { useContext, useEffect, useState } from 'react'
+import { ShopContext } from '../Context/ShopContext'
+import { assets } from '../assets/assets'
+import Title from '../Components/Title'
+import ProductItem from '../Components/ProductItem'
 
 const Collection = () => {
+
+  const {products, search, showSearch} = useContext(ShopContext)
+  const [showFilter, setShowFilter] = useState(true)
+  const [filterProducts, setFilterProducts] = useState([])
+  const [cateogary, setCateogary] = useState([])
+  const [subcateogary, setSubCateogary] = useState([])
+  const [sortType, setSortType] = useState('relevant')
+
+  const toggleCateogary = (e) => {
+    if(cateogary.includes(e.target.value)){
+      setCateogary(prev => prev.filter(item => item != e.target.value))
+    }
+    else{
+      setCateogary(prev => [...prev, e.target.value])
+    }
+  }
+
+  const toggleSubCateogary = (e) => {
+    if(subcateogary.includes(e.target.value)){
+      setSubCateogary((prev => prev.filter(item => item != e.target.value)))
+    }
+    else{
+      setSubCateogary(prev => [...prev, e.target.value])
+    }
+
+  }
+
+  const applyFilter = () => {
+    let productsCopy = products.slice()
+
+    if(showSearch && search){
+      productsCopy = productsCopy.filter(item => item.name.toLowerCase().includes(search.toLowerCase()))
+    }
+
+    if(cateogary.length > 0){
+      productsCopy = productsCopy.filter(item => cateogary.includes(item.category))
+    }
+
+    if(subcateogary.length > 0){
+      productsCopy = productsCopy.filter(item => subcateogary.includes(item.subCategory))
+    }
+
+    setFilterProducts(productsCopy)
+  }
+
+  const sortProduct = () => {
+    let filterProductCopy = filterProducts.slice()
+
+    switch(sortType){
+      case 'low-high':
+        setFilterProducts(filterProductCopy.sort((a, b) => (a.price - b.price)))
+        break;
+
+      case 'high-low':
+        setFilterProducts(filterProductCopy.sort((a, b) => (b.price - a.price)))
+        break;
+
+      default:
+        applyFilter()
+        break;
+    }
+  }
+
+  // we already have made products copy 
+  // useEffect(() => {
+  //   setFilterProducts(products)
+  // }, [products])
+
+
+
+  // useEffect(() => {
+  //   console.log(subcateogary);
+  // }, [subcateogary])
+
+
+  useEffect(() => {
+    applyFilter()
+  }, [cateogary, subcateogary, search, showSearch])
+
+  useEffect(()=>{
+    sortProduct()
+  }, [sortType])
+
   return (
-    <div>
-      
+    <div className='flex flex-col sm:flex-row gap-1 sm:gap-10 pt-10 border-t'>
+      {/* Filter Options */}
+
+      <div className='min-w-60'>
+        <p onClick = {() => setShowFilter(!showFilter)} className='my-2 text-xl flex items-center cursor-pointer gap-2'>Filters</p>
+        <img src={assets.dropdown_icon} className={`h-3 sm:hidden ${showFilter ? 'rotate-90' : ''}`} alt="" />
+        {/* Cateogary FIlter */}
+        <div className={`border border-gray-300 pl-5 py-3 mt-6 ${showFilter ? '' : 'hidden'} sm:block`}>
+          <p className='mb-3 text-sm font-medium'>Cateogaries</p>
+          <div className='flex flex-col gap-2 text-sm font-light text-gray-700'>
+            <p className='flex gap-2'>
+              <input type="checkbox" onChange={toggleCateogary} className='w-3' value={'Men'}/>Men
+            </p>
+            <p className='flex gap-2'>
+              <input type="checkbox" onChange={toggleCateogary} className='w-3' value={'Women'}/>Women
+            </p>
+            <p className='flex gap-2'>
+              <input type="checkbox" onChange={toggleCateogary} className='w-3' value={'Kids'}/>Kids
+            </p>
+          </div>
+
+        </div>
+
+        {/* Sub Catoeogary filter */}
+        <div className={`border border-gray-300 pl-5 py-3 my-5 ${showFilter ? '' : 'hidden'} sm:block`}>
+          <p className='mb-3 text-sm font-medium'>Type</p>
+          <div className='flex flex-col gap-2 text-sm font-light text-gray-700'>
+            <p className='flex gap-2'>
+              <input type="checkbox" onChange={toggleSubCateogary} className='w-3' value={'Topwear'}/>Topwear
+            </p>
+            <p className='flex gap-2'>
+              <input type="checkbox" onChange={toggleSubCateogary}  className='w-3' value={'Bottomwear'}/>Bottomwear
+            </p>
+            <p className='flex gap-2'>
+              <input type="checkbox" onChange={toggleSubCateogary} className='w-3' value={'Winterwear'}/>Winterwear
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+    {/* Right Side wala UI */}
+    <div className='flex-1'>
+        <div className='flex justify-between text-base text-black sm:text-2xl mb-4'>
+            <Title text1 = {'ALL'} text2 = {'COLLECTIONS'} />
+            {/* Product Sort */}
+            <select onChange={(e) => setSortType(e.target.value)} className='border-2 border-gray-300 text-sm px-2'>
+              <option value="relevant">Sort by: Relevant</option>
+              <option value="low-high">Sort by: Low to High</option>
+              <option value="high-low">Sort by: High to Low</option>
+            </select>
+        </div>
+
+        {/* Map All Products */}
+        <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 gap-y-6'>
+          {
+            filterProducts.map((item, index)=> (
+              <ProductItem key = {index} name = {item.name} id = {item._id} price = {item.price} image = {item.image}/>
+            ))
+          }
+        </div>
+
+    </div>
+
     </div>
   )
 }
